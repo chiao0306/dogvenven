@@ -47,6 +47,61 @@
     }
     #hit-flash.active { opacity: 1; }
 
+    /* Orange Beam Energy Vignette */
+    #beam-flash {
+      position: fixed; inset: 0; pointer-events: none; z-index: 15;
+      background: radial-gradient(circle at center, transparent 42%, rgba(249, 115, 22, 0.36) 82%, rgba(234, 88, 12, 0.62) 100%);
+      opacity: 0; transition: opacity 0.14s ease;
+    }
+    #beam-flash.burst { opacity: 1; }
+    #beam-flash.sustain { opacity: 0.42; }
+
+    /* Charged Bark Beam Progress Pill */
+    #skill-charge-hud {
+      position: fixed;
+      left: 50%; bottom: 26px;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 24;
+      pointer-events: none;
+      opacity: 0;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      min-width: 210px;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    #skill-charge-hud.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #skill-charge-hud.ready {
+      border-color: rgba(253, 186, 116, 0.9);
+      box-shadow: 0 0 24px rgba(249, 115, 22, 0.55), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+    #skill-charge-hud.firing {
+      border-color: rgba(251, 146, 60, 0.95);
+      box-shadow: 0 0 32px rgba(234, 88, 12, 0.7), inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+    .charge-hud-label {
+      font-size: 12px; font-weight: 700; letter-spacing: 0.03em;
+      color: #ffedd5; text-shadow: 0 1px 6px rgba(234, 88, 12, 0.6);
+      white-space: nowrap;
+    }
+    .charge-hud-track {
+      width: 100%; height: 6px; border-radius: 99px;
+      background: rgba(15, 23, 42, 0.55); overflow: hidden;
+      border: 1px solid rgba(253, 186, 116, 0.25);
+    }
+    .charge-hud-fill {
+      height: 100%; width: 0%; border-radius: 99px;
+      background: linear-gradient(90deg, #f97316, #fb923c, #fde047);
+      box-shadow: 0 0 10px rgba(251, 146, 60, 0.85);
+      transition: width 0.05s linear;
+    }
+    #skill-charge-hud.firing .charge-hud-fill {
+      background: linear-gradient(90deg, #c2410c, #ea580c, #fb923c);
+    }
+
     /* Frosted Glass Surface Base */
     .frosted {
       background: var(--glass-bg);
@@ -380,6 +435,23 @@
       color: #0f172a;
       border-color: #fed7aa;
     }
+    .act-btn.charging {
+      background: rgba(249, 115, 22, 0.55);
+      border-color: rgba(253, 186, 116, 0.85);
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.55), var(--glass-highlight);
+    }
+    .act-btn.charge-ready {
+      background: linear-gradient(135deg, #f97316, #fb923c);
+      color: #0f172a;
+      border-color: #fef08a;
+      box-shadow: 0 0 24px rgba(251, 146, 60, 0.9), var(--glass-highlight);
+    }
+    .act-btn.firing {
+      background: linear-gradient(135deg, #c2410c, #f97316);
+      color: #fff7ed;
+      border-color: #fed7aa;
+      box-shadow: 0 0 28px rgba(234, 88, 12, 0.95), var(--glass-highlight);
+    }
     .act-key {
       font-size: 10px; font-weight: 700;
       padding: 1.5px 5px; border-radius: 99px;
@@ -453,8 +525,13 @@
 <body>
   <div id="game-container"></div>
   <div id="hit-flash"></div>
+  <div id="beam-flash"></div>
   <div id="npc-overlay-layer"></div>
   <div id="speech-bubble">汪！汪！</div>
+  <div id="skill-charge-hud" class="frosted">
+    <div class="charge-hud-label" id="charge-hud-label">🔥 蓄氣中 0.0s / 3.5s</div>
+    <div class="charge-hud-track"><div class="charge-hud-fill" id="charge-hud-fill"></div></div>
+  </div>
 
   <!-- Top Minimalist Frosted HUD -->
   <header class="hud-top">
@@ -556,7 +633,7 @@
         <div class="help-k">WASD / 搖桿</div><div>自由探索廣場、海豚步道與愛河灣水岸</div>
         <div class="help-k">移動 + Shift</div><div>邊走邊切換奔跑（亦支援輕點／長按跑步鈕）</div>
         <div class="help-k">移動 + Space</div><div>往前跳躍；奔跑中起跳可使出遠距衝刺飛躍</div>
-        <div class="help-k">F 吠叫</div><div>嚇跑周圍路人與狗狗，移動或跳躍中皆可施放</div>
+        <div class="help-k">F 吠叫 / 蓄力</div><div>輕按吠叫嚇跑周圍人狗；長按超過 3.5 秒放開，從嘴巴轟出持續 5 秒的超遠橘色衝擊波！</div>
         <div class="help-k">E 咬咬攻擊</div><div>向前飛撲咬咬！小心路人（10血）與狗狗（3血）會反擊；被打4下會暈倒5秒</div>
         <div class="help-k">1 / 2 / 3</div><div>乖乖坐下、握手、開心轉圈</div>
       </div>
@@ -773,6 +850,189 @@
         });
       }
 
+      // Charged Bark Beam Audio Nodes (Charging hum + Ready chime + Roaring beam)
+      let chargeAudioNodes = null;
+      let beamAudioNodes = null;
+      let lastBeamHitAudioAt = 0;
+
+      function createNoiseBuffer(ctx, durationSec = 2.0) {
+        const sr = ctx.sampleRate;
+        const buf = ctx.createBuffer(1, Math.floor(sr * durationSec), sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        return buf;
+      }
+
+      function startChargeAudio() {
+        stopChargeAudio();
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const t0 = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const oscSub = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+        const master = ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(88, t0);
+        oscSub.type = 'triangle';
+        oscSub.frequency.setValueAtTime(44, t0);
+
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(10, t0);
+        lfoGain.gain.setValueAtTime(14, t0);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(240, t0);
+        filter.Q.setValueAtTime(2.6, t0);
+
+        master.gain.setValueAtTime(0.001, t0);
+        master.gain.linearRampToValueAtTime(0.09, t0 + 0.25);
+
+        osc.connect(filter);
+        oscSub.connect(filter);
+        filter.connect(master);
+        master.connect(ctx.destination);
+
+        osc.start(t0);
+        oscSub.start(t0);
+        lfo.start(t0);
+        chargeAudioNodes = { ctx, osc, oscSub, lfo, filter, master };
+      }
+
+      function updateChargeAudio(progress, ready) {
+        if (!chargeAudioNodes) return;
+        const { ctx, osc, oscSub, lfo, filter, master } = chargeAudioNodes;
+        const now = ctx.currentTime;
+        if (audioMuted) {
+          master.gain.setTargetAtTime(0.0001, now, 0.05);
+          return;
+        }
+        const p = Math.max(0, Math.min(1, progress));
+        const baseFreq = 88 + p * 210 + (ready ? 36 : 0);
+        osc.frequency.setTargetAtTime(baseFreq, now, 0.06);
+        oscSub.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.06);
+        lfo.frequency.setTargetAtTime(10 + p * 18, now, 0.06);
+        filter.frequency.setTargetAtTime(260 + p * 980, now, 0.06);
+        master.gain.setTargetAtTime(0.06 + p * 0.12 + (ready ? 0.03 : 0), now, 0.06);
+      }
+
+      function stopChargeAudio() {
+        if (!chargeAudioNodes) return;
+        const { ctx, osc, oscSub, lfo, master } = chargeAudioNodes;
+        chargeAudioNodes = null;
+        try {
+          const now = ctx.currentTime;
+          master.gain.cancelScheduledValues(now);
+          master.gain.setTargetAtTime(0.0001, now, 0.04);
+          osc.stop(now + 0.14);
+          oscSub.stop(now + 0.14);
+          lfo.stop(now + 0.14);
+        } catch (_) {}
+      }
+
+      function playChargeReadySound() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        [523.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const t0 = ctx.currentTime + idx * 0.045;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.14, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(t0); osc.stop(t0 + 0.30);
+        });
+      }
+
+      function startBeamAudio() {
+        stopBeamAudio();
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const t0 = ctx.currentTime;
+
+        // 1) Huge initial shockwave boom
+        const boomOsc = ctx.createOscillator();
+        const boomGain = ctx.createGain();
+        boomOsc.type = 'sine';
+        boomOsc.frequency.setValueAtTime(155, t0);
+        boomOsc.frequency.exponentialRampToValueAtTime(34, t0 + 0.45);
+        boomGain.gain.setValueAtTime(0.45, t0);
+        boomGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.52);
+        boomOsc.connect(boomGain); boomGain.connect(ctx.destination);
+        boomOsc.start(t0); boomOsc.stop(t0 + 0.55);
+
+        // 2) Sustained roaring plasma beam (filtered noise + low saw rumble)
+        const noise = ctx.createBufferSource();
+        noise.buffer = createNoiseBuffer(ctx, 2.0);
+        noise.loop = true;
+
+        const noiseFilter = ctx.createBiquadFilter();
+        noiseFilter.type = 'bandpass';
+        noiseFilter.frequency.setValueAtTime(620, t0);
+        noiseFilter.Q.setValueAtTime(0.85, t0);
+
+        const rumbleOsc = ctx.createOscillator();
+        rumbleOsc.type = 'sawtooth';
+        rumbleOsc.frequency.setValueAtTime(72, t0);
+
+        const rumbleFilter = ctx.createBiquadFilter();
+        rumbleFilter.type = 'lowpass';
+        rumbleFilter.frequency.setValueAtTime(280, t0);
+
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.01, t0);
+        master.gain.linearRampToValueAtTime(0.28, t0 + 0.08);
+
+        noise.connect(noiseFilter);
+        noiseFilter.connect(master);
+        rumbleOsc.connect(rumbleFilter);
+        rumbleFilter.connect(master);
+        master.connect(ctx.destination);
+
+        noise.start(t0);
+        rumbleOsc.start(t0);
+        beamAudioNodes = { ctx, noise, rumbleOsc, master };
+      }
+
+      function updateBeamAudio(remainingRatio) {
+        if (!beamAudioNodes) return;
+        const { ctx, master } = beamAudioNodes;
+        const now = ctx.currentTime;
+        if (audioMuted) {
+          master.gain.setTargetAtTime(0.0001, now, 0.05);
+          return;
+        }
+        const fade = remainingRatio < 0.12 ? (remainingRatio / 0.12) : 1.0;
+        master.gain.setTargetAtTime(0.24 * fade, now, 0.05);
+      }
+
+      function stopBeamAudio() {
+        if (!beamAudioNodes) return;
+        const { ctx, noise, rumbleOsc, master } = beamAudioNodes;
+        beamAudioNodes = null;
+        try {
+          const now = ctx.currentTime;
+          master.gain.cancelScheduledValues(now);
+          master.gain.setTargetAtTime(0.0001, now, 0.05);
+          noise.stop(now + 0.18);
+          rumbleOsc.stop(now + 0.18);
+        } catch (_) {}
+      }
+
+      function playBeamHitSound(heavy = false) {
+        const nowMs = performance.now();
+        if (nowMs - lastBeamHitAudioAt < 75) return;
+        lastBeamHitAudioAt = nowMs;
+        playImpactSound(heavy);
+      }
+
       // ============================================================
       // 2. Procedural Textures (Architectural Concrete, Hex Panel, Water, Signage)
       // ============================================================
@@ -872,6 +1132,82 @@
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(18, 12);
+        return tex;
+      }
+
+      // Procedural vertical rising orange ki/aura texture (seamless wrap for upward scroll)
+      function makeKiAuraTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.clearRect(0, 0, 256, 256);
+
+        // Soft vertical energy base wisps
+        for (let i = 0; i < 42; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const w = 6 + Math.random() * 18;
+          const h = 48 + Math.random() * 110;
+          const alpha = 0.16 + Math.random() * 0.28;
+          const drawStreak = (ox, oy) => {
+            const grad = g.createLinearGradient(ox, oy - h * 0.5, ox, oy + h * 0.5);
+            grad.addColorStop(0, 'rgba(255, 195, 110, 0)');
+            grad.addColorStop(0.3, `rgba(255, 145, 45, ${alpha})`);
+            grad.addColorStop(0.65, `rgba(249, 115, 22, ${alpha * 1.1})`);
+            grad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+            g.fillStyle = grad;
+            g.beginPath();
+            g.ellipse(ox, oy, w * 0.5, h * 0.5, 0, 0, Math.PI * 2);
+            g.fill();
+          };
+          // Tile vertically & horizontally for seamless scrolling
+          drawStreak(x, y);
+          drawStreak(x, y - 256);
+          drawStreak(x, y + 256);
+          if (x < w) drawStreak(x + 256, y);
+          if (x > 256 - w) drawStreak(x - 256, y);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 1.4);
+        return tex;
+      }
+
+      // Procedural high-speed longitudinal energy streak texture for the beam sheath
+      function makeBeamFlowTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = 'rgba(255, 130, 36, 0.35)';
+        g.fillRect(0, 0, 256, 256);
+
+        for (let i = 0; i < 64; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const w = 3 + Math.random() * 10;
+          const h = 55 + Math.random() * 140;
+          const bright = Math.random() > 0.45;
+          const col = bright ? '255, 215, 140' : '251, 146, 60';
+          const a = bright ? 0.55 : 0.40;
+          const draw = (ox, oy) => {
+            const grad = g.createLinearGradient(ox, oy - h * 0.5, ox, oy + h * 0.5);
+            grad.addColorStop(0, `rgba(${col}, 0)`);
+            grad.addColorStop(0.5, `rgba(${col}, ${a})`);
+            grad.addColorStop(1, `rgba(${col}, 0)`);
+            g.fillStyle = grad;
+            g.fillRect(ox - w * 0.5, oy - h * 0.5, w, h);
+          };
+          draw(x, y);
+          draw(x, y - 256);
+          draw(x, y + 256);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 10);
         return tex;
       }
 
@@ -1816,6 +2152,262 @@
       }
 
       // ============================================================
+      // 5B. Charged Bark Beam Skill VFX (Rising Orange Ki Aura, Shockwaves & Tapered Beam)
+      // ============================================================
+      const CHARGE_THRESHOLD = 3.5;     // Hold >= 3.5s to fire
+      const BEAM_DURATION = 5.0;        // Beam lasts 5.0s
+      const BEAM_MAX_LENGTH = 65.0;     // ~50 dog body lengths (~1.31m * 50)
+      const BEAM_TAPER_LENGTH = 3.2;    // Thin at mouth -> gradually widens over 3.2m
+      const BEAM_MOUTH_RADIUS = 0.065;  // Thin at mouth
+      const BEAM_FULL_RADIUS = 0.37;    // Diameter ~0.74m ≈ 2/3 of dog height (~1.10m)
+      const BEAM_DAMAGE_TICK = 0.2;     // Continuous damage every 0.2s inside beam
+
+      function buildTaperedBeamGeometry(mouthR, fullR, taperLen, totalLen, radialSegs = 24) {
+        const pts = [];
+        const taperSteps = 12;
+        for (let i = 0; i <= taperSteps; i++) {
+          const t = i / taperSteps;
+          const s = t * t * (3 - 2 * t);
+          pts.push(new THREE.Vector2(mouthR + (fullR - mouthR) * s, t * taperLen));
+        }
+        const bodyEnd = totalLen - fullR * 1.15;
+        for (let i = 1; i <= 4; i++) {
+          const y = taperLen + (bodyEnd - taperLen) * (i / 4);
+          pts.push(new THREE.Vector2(fullR, y));
+        }
+        const capSteps = 5;
+        for (let i = 1; i <= capSteps; i++) {
+          const a = (i / capSteps) * (Math.PI * 0.5);
+          pts.push(new THREE.Vector2(Math.max(0.002, Math.cos(a) * fullR), bodyEnd + Math.sin(a) * fullR * 1.15));
+        }
+        const geom = new THREE.LatheGeometry(pts, radialSegs);
+        geom.rotateX(Math.PI / 2); // Orient from z=0 (mouth) to z=+totalLen
+        return geom;
+      }
+
+      const kiAuraTex1 = makeKiAuraTexture();
+      const kiAuraTex2 = makeKiAuraTexture();
+      kiAuraTex2.repeat.set(3, 1.8);
+      const beamFlowTexMid = makeBeamFlowTexture();
+      const beamFlowTexOuter = makeBeamFlowTexture();
+      beamFlowTexOuter.repeat.set(4, 14);
+      const muzzleFlowTex = makeBeamFlowTexture();
+      muzzleFlowTex.repeat.set(3, 2);
+
+      // Rising transparent orange ki aura around the dog
+      const chargeAuraGroup = new THREE.Group();
+      chargeAuraGroup.visible = false;
+      scene.add(chargeAuraGroup);
+
+      const auraInnerMat = new THREE.MeshBasicMaterial({
+        color: 0xff7a18, map: kiAuraTex1, transparent: true, opacity: 0.0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+      });
+      const auraInnerMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.60, 0.78, 1.85, 24, 1, true),
+        auraInnerMat
+      );
+      auraInnerMesh.position.y = 0.92;
+      chargeAuraGroup.add(auraInnerMesh);
+
+      const auraOuterMat = new THREE.MeshBasicMaterial({
+        color: 0xfdba74, map: kiAuraTex2, transparent: true, opacity: 0.0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+      });
+      const auraOuterMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.84, 1.06, 2.35, 24, 1, true),
+        auraOuterMat
+      );
+      auraOuterMesh.position.y = 1.12;
+      chargeAuraGroup.add(auraOuterMesh);
+
+      const auraGroundMat = new THREE.MeshBasicMaterial({
+        color: 0xf97316, transparent: true, opacity: 0.0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const auraGroundRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 1.15, 32), auraGroundMat);
+      auraGroundRing.rotation.x = -Math.PI / 2;
+      auraGroundRing.position.y = 0.06;
+      chargeAuraGroup.add(auraGroundRing);
+
+      const skillPointLight = new THREE.PointLight(0xff7b1c, 0, 14);
+      skillPointLight.position.set(0, 1.0, 0.5);
+      chargeAuraGroup.add(skillPointLight);
+
+      // Tapered 3-layer Orange Beam Cannon (deeper orange core + bright mid + transparent outer sheath)
+      const beamGroup = new THREE.Group();
+      beamGroup.visible = false;
+      scene.add(beamGroup);
+
+      const beamScalePivot = new THREE.Group();
+      beamGroup.add(beamScalePivot);
+
+      // Layer 1: Deeper/darker orange inner core (NormalBlending so center looks richer & darker orange)
+      const beamCoreMat = new THREE.MeshBasicMaterial({
+        color: 0xc2410c, transparent: true, opacity: 0.94,
+        depthWrite: true, fog: false
+      });
+      const beamCoreMesh = new THREE.Mesh(
+        buildTaperedBeamGeometry(BEAM_MOUTH_RADIUS * 0.55, BEAM_FULL_RADIUS * 0.54, BEAM_TAPER_LENGTH, BEAM_MAX_LENGTH, 22),
+        beamCoreMat
+      );
+      beamCoreMesh.renderOrder = 2;
+      beamScalePivot.add(beamCoreMesh);
+
+      // Layer 2: Flowing vivid orange plasma mid-layer
+      const beamMidMat = new THREE.MeshBasicMaterial({
+        color: 0xf97316, map: beamFlowTexMid, transparent: true, opacity: 0.52,
+        depthWrite: false, side: THREE.DoubleSide, fog: false
+      });
+      const beamMidMesh = new THREE.Mesh(
+        buildTaperedBeamGeometry(BEAM_MOUTH_RADIUS * 0.80, BEAM_FULL_RADIUS * 0.78, BEAM_TAPER_LENGTH, BEAM_MAX_LENGTH, 24),
+        beamMidMat
+      );
+      beamMidMesh.renderOrder = 3;
+      beamScalePivot.add(beamMidMesh);
+
+      // Layer 3: Translucent outer casing wrapping the deeper orange core (full 2/3 dog height diameter)
+      const beamOuterMat = new THREE.MeshBasicMaterial({
+        color: 0xfdba74, map: beamFlowTexOuter, transparent: true, opacity: 0.32,
+        depthWrite: false, side: THREE.DoubleSide, fog: false
+      });
+      const beamOuterMesh = new THREE.Mesh(
+        buildTaperedBeamGeometry(BEAM_MOUTH_RADIUS, BEAM_FULL_RADIUS, BEAM_TAPER_LENGTH, BEAM_MAX_LENGTH, 26),
+        beamOuterMat
+      );
+      beamOuterMesh.renderOrder = 4;
+      beamScalePivot.add(beamOuterMesh);
+
+      // Muzzle-Blast Explosion Assembly at the Dog's Mouth (z = 0)
+      const muzzleGroup = new THREE.Group();
+      beamGroup.add(muzzleGroup);
+
+      const muzzleCoreSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xea580c, transparent: true, opacity: 0.92, fog: false })
+      );
+      muzzleGroup.add(muzzleCoreSphere);
+
+      const muzzleConeMat1 = new THREE.MeshBasicMaterial({
+        color: 0xfb923c, map: muzzleFlowTex, transparent: true, opacity: 0.62,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+      });
+      const muzzleCone1Geo = new THREE.CylinderGeometry(0.56, 0.08, 1.05, 18, 1, true);
+      muzzleCone1Geo.translate(0, 0.525, 0);
+      muzzleCone1Geo.rotateX(Math.PI / 2);
+      const muzzleCone1 = new THREE.Mesh(muzzleCone1Geo, muzzleConeMat1);
+      muzzleGroup.add(muzzleCone1);
+
+      const muzzleConeMat2 = new THREE.MeshBasicMaterial({
+        color: 0xfed7aa, map: muzzleFlowTex, transparent: true, opacity: 0.44,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+      });
+      const muzzleCone2Geo = new THREE.CylinderGeometry(0.88, 0.10, 0.52, 18, 1, true);
+      muzzleCone2Geo.translate(0, 0.26, 0);
+      muzzleCone2Geo.rotateX(Math.PI / 2);
+      const muzzleCone2 = new THREE.Mesh(muzzleCone2Geo, muzzleConeMat2);
+      muzzleGroup.add(muzzleCone2);
+
+      const muzzleFlashLight = new THREE.PointLight(0xff8c24, 0, 18);
+      muzzleFlashLight.position.set(0, 0.15, 0.65);
+      muzzleGroup.add(muzzleFlashLight);
+
+      // Helper VFX spawners for charge & beam
+      function spawnChargeKiParticle(progress) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 0.85 + Math.random() * 0.95;
+        const p = new THREE.Mesh(
+          new THREE.SphereGeometry(0.065 + Math.random() * 0.065, 7, 7),
+          new THREE.MeshBasicMaterial({
+            color: Math.random() > 0.35 ? 0xfb923c : 0xfdba74,
+            transparent: true, opacity: 0.52,
+            blending: THREE.AdditiveBlending, depthWrite: false
+          })
+        );
+        const startX = dogState.x + Math.cos(angle) * radius;
+        const startZ = dogState.z + Math.sin(angle) * radius;
+        const startY = dogState.y + 0.08 + Math.random() * 0.75;
+        p.position.set(startX, startY, startZ);
+        p.scale.set(0.8, 1.9 + progress * 1.1, 0.8);
+        scene.add(p);
+        const pull = 1.6 + progress * 1.8;
+        vfxList.push({
+          mesh: p, type: 'ki_rise', age: 0, maxAge: 0.55 + Math.random() * 0.25,
+          vel: new THREE.Vector3(-Math.cos(angle) * pull, 1.8 + progress * 2.0, -Math.sin(angle) * pull)
+        });
+      }
+
+      function spawnBodyShockwave(scaleMult = 1.0) {
+        // Horizontal ground shockwave ring
+        const gRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.35, 0.72, 32),
+          new THREE.MeshBasicMaterial({
+            color: 0xfb923c, transparent: true, opacity: 0.85,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+          })
+        );
+        gRing.rotation.x = -Math.PI / 2;
+        gRing.position.set(dogState.x, dogState.y + 0.08, dogState.z);
+        scene.add(gRing);
+        vfxList.push({
+          mesh: gRing, type: 'shock_ring', age: 0, maxAge: 0.52,
+          vel: new THREE.Vector3(0, 0, 0), growTo: 10.5 * scaleMult
+        });
+
+        // 3D translucent spherical shockwave shell around the dog
+        const sphere = new THREE.Mesh(
+          new THREE.SphereGeometry(0.55, 18, 14),
+          new THREE.MeshBasicMaterial({
+            color: 0xf97316, transparent: true, opacity: 0.42,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+          })
+        );
+        sphere.position.set(dogState.x, dogState.y + 0.65, dogState.z);
+        scene.add(sphere);
+        vfxList.push({
+          mesh: sphere, type: 'shock_sphere', age: 0, maxAge: 0.42,
+          vel: new THREE.Vector3(0, 0, 0), growTo: 5.8 * scaleMult
+        });
+      }
+
+      function spawnBeamMuzzleRing(origin, yaw, forward) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.18, 0.34, 24),
+          new THREE.MeshBasicMaterial({
+            color: 0xfdba74, transparent: true, opacity: 0.72,
+            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+          })
+        );
+        ring.position.copy(origin).addScaledVector(forward, 0.35);
+        ring.rotation.y = yaw;
+        scene.add(ring);
+        vfxList.push({
+          mesh: ring, type: 'beam_ring', age: 0, maxAge: 0.55,
+          vel: forward.clone().multiplyScalar(58.0)
+        });
+      }
+
+      function spawnMuzzleBurstSpark(origin, forward) {
+        const right = new THREE.Vector3(forward.z, 0, -forward.x);
+        const ang = Math.random() * Math.PI * 2;
+        const spread = 2.8 + Math.random() * 4.5;
+        const vel = forward.clone().multiplyScalar(8 + Math.random() * 14)
+          .addScaledVector(right, Math.cos(ang) * spread)
+          .add(new THREE.Vector3(0, Math.sin(ang) * spread, 0));
+        const sp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.06 + Math.random() * 0.05, 6, 6),
+          new THREE.MeshBasicMaterial({
+            color: Math.random() > 0.4 ? 0xfb923c : 0xfef08a,
+            transparent: true, opacity: 0.9,
+            blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+          })
+        );
+        sp.position.copy(origin);
+        scene.add(sp);
+        vfxList.push({ mesh: sp, type: 'beam_spark', age: 0, maxAge: 0.24 + Math.random() * 0.16, vel });
+      }
+
+      // ============================================================
       // 6. Dog State, Vitality (4 HP / 5s Stun), Physics & Living Plaza NPCs
       // ============================================================
       const dogState = {
@@ -1842,7 +2434,20 @@
         spinTimer: 0,
         gaitPhase: 0,
         stepAccum: 0,
-        lightShowBoost: 0
+        lightShowBoost: 0,
+        // Charged Bark Beam skill state
+        barkCharging: false,
+        barkChargeTime: 0,
+        barkChargeReadyNotified: false,
+        beamTimer: 0,
+        beamElapsed: 0,
+        beamYaw: 0,
+        beamLength: 0,
+        beamRecoilVel: 0,
+        camShake: 0,
+        chargeParticleAccum: 0,
+        beamVfxAccum: 0,
+        beamShockAccum: 0
       };
 
       const hpPillEl = document.getElementById('player-hp-pill');
@@ -1850,6 +2455,10 @@
       const stunTextEl = document.getElementById('player-stun-text');
       const stunFillEl = document.getElementById('player-stun-fill');
       const hitFlashEl = document.getElementById('hit-flash');
+      const beamFlashEl = document.getElementById('beam-flash');
+      const skillChargeHudEl = document.getElementById('skill-charge-hud');
+      const chargeHudLabelEl = document.getElementById('charge-hud-label');
+      const chargeHudFillEl = document.getElementById('charge-hud-fill');
       const npcOverlayLayer = document.getElementById('npc-overlay-layer');
 
       function syncPlayerHpHud() {
@@ -1868,7 +2477,7 @@
       let runBtnHeld = false;
 
       function updateRunState() {
-        const nextRun = Boolean((dogState.runToggle || shiftHeld || runBtnHeld) && dogState.stunTimer <= 0);
+        const nextRun = Boolean((dogState.runToggle || shiftHeld || runBtnHeld) && !isSkillMovementLocked());
         if (dogState.isRunning !== nextRun) {
           dogState.isRunning = nextRun;
           syncActionButtons();
@@ -1983,6 +2592,9 @@
           atkWindup: 0,
           hurtFlash: 0,
           barkedCount: 0,
+          beamHitTick: 0,
+          beamKnockTimer: 0,
+          beamEverHit: false,
           partner: null,
           model,
           tagHeight: 2.02 * (cfg.scale || 1.0),
@@ -2021,6 +2633,9 @@
           atkWindup: 0,
           hurtFlash: 0,
           barkedCount: 0,
+          beamHitTick: 0,
+          beamKnockTimer: 0,
+          beamEverHit: false,
           partner: null,
           leashOwner: null,
           model,
@@ -2105,6 +2720,7 @@
 
         if (dogState.hp <= 0) {
           // Hit 4 times -> Knocked out for 5.0 seconds!
+          cancelBarkSkill();
           dogState.stunTimer = 5.0;
           dogState.spinTimer = 0;
           dogState.barkTimer = 0;
@@ -2169,10 +2785,391 @@
         }
       }
 
+      // Beam-specific hit: launches & knocks back NPCs; closer to beam centerline = easier continuous 0.2s hits
+      function hitNpcByBeam(npc, centerCloseness, dirX, dirZ, sideX, sideZ) {
+        const isDog = npc.kind === 'dog';
+        const forwardPush = (isDog ? 14.5 : 12.2) * (0.62 + 0.58 * centerCloseness);
+        // Near center -> blasted straight down the beam (stays in beam for continuous hits).
+        // Near outer edge -> stronger sideways deflection knocks them out of the beam.
+        const sidePush = centerCloseness >= 0.48
+          ? -1.4 * (1 - centerCloseness) // gentle centering pull inside the dense core
+          : (1.0 - centerCloseness) * (isDog ? 10.5 : 9.0);
+
+        npc.vx = dirX * forwardPush + sideX * sidePush;
+        npc.vz = dirZ * forwardPush + sideZ * sidePush;
+        npc.vy = Math.max(npc.vy, (isDog ? 5.6 : 4.8) + centerCloseness * 2.8);
+        npc.beamKnockTimer = 0.46;
+
+        for (let k = 0; k < 4; k++) {
+          spawnDust(new THREE.Vector3(npc.x, npc.y + 0.55, npc.z), k % 2 === 0 ? 0xf97316 : 0xfdba74);
+        }
+
+        if (npc.stunTimer > 0) return;
+
+        npc.hp = Math.max(0, npc.hp - 1);
+        npc.hurtFlash = 0.22;
+        npc.scareTimer = 3.2;
+        npc.aggroTimer = 0;
+        npc.atkWindup = 0;
+
+        if (npc.hp <= 0) {
+          npc.stunTimer = npc.stunDuration; // 10.0s stun!
+          playKnockoutSound();
+          sayNpc(npc, '💫 被轟飛暈倒了…', 2.6);
+        } else {
+          playBeamHitSound(npc.kind === 'human');
+          if (npc.bubbleTimer <= 0.35) {
+            const lines = npc.kind === 'human'
+              ? ['哇啊被震飛啦！🔥', '這什麼超級光束！！💨', '救命飛起來了！😱']
+              : ['汪嗚嗚飛起來了！🔥', '好強的衝擊波汪！⚡', '被轟退啦～！💨'];
+            sayNpc(npc, lines[Math.floor(Math.random() * lines.length)], 1.4);
+          }
+        }
+      }
+
+      function isSkillMovementLocked() {
+        return dogState.stunTimer > 0 || dogState.barkCharging || dogState.beamTimer > 0;
+      }
+
+      function syncSkillChargeHud() {
+        if (dogState.barkCharging) {
+          const pct = Math.min(100, (dogState.barkChargeTime / CHARGE_THRESHOLD) * 100);
+          const ready = dogState.barkChargeTime >= CHARGE_THRESHOLD;
+          skillChargeHudEl.classList.add('show');
+          skillChargeHudEl.classList.toggle('ready', ready);
+          skillChargeHudEl.classList.remove('firing');
+          chargeHudFillEl.style.width = `${pct}%`;
+          chargeHudLabelEl.textContent = ready
+            ? '⚡ 蓄氣完成！放開施放橘焰衝擊波！'
+            : `🔥 橘色聚氣中 ${dogState.barkChargeTime.toFixed(1)}s / ${CHARGE_THRESHOLD.toFixed(1)}s`;
+        } else if (dogState.beamTimer > 0) {
+          const pct = Math.max(0, Math.min(100, (dogState.beamTimer / BEAM_DURATION) * 100));
+          skillChargeHudEl.classList.add('show', 'firing');
+          skillChargeHudEl.classList.remove('ready');
+          chargeHudFillEl.style.width = `${pct}%`;
+          chargeHudLabelEl.textContent = `💥 橘焰衝擊波 ${dogState.beamTimer.toFixed(1)}s`;
+        } else {
+          skillChargeHudEl.classList.remove('show', 'ready', 'firing');
+        }
+      }
+
+      function cancelBarkSkill() {
+        stopChargeAudio();
+        stopBeamAudio();
+        dogState.barkCharging = false;
+        dogState.barkChargeTime = 0;
+        dogState.barkChargeReadyNotified = false;
+        dogState.beamTimer = 0;
+        dogState.beamElapsed = 0;
+        dogState.beamLength = 0;
+        dogState.beamRecoilVel = 0;
+        chargeAuraGroup.visible = false;
+        beamGroup.visible = false;
+        skillPointLight.intensity = 0;
+        muzzleFlashLight.intensity = 0;
+        beamFlashEl.classList.remove('burst', 'sustain');
+        syncSkillChargeHud();
+        syncActionButtons();
+      }
+
+      function startBarkHold() {
+        ensureAudio();
+        if (dogState.stunTimer > 0 || dogState.beamTimer > 0 || dogState.barkCharging) return;
+        if (dogState.action === 'sit' || dogState.action === 'shake') {
+          dogState.action = 'idle';
+        }
+        dogState.spinTimer = 0;
+        dogState.barkCharging = true;
+        dogState.barkChargeTime = 0;
+        dogState.barkChargeReadyNotified = false;
+        dogState.chargeParticleAccum = 0;
+        dogState.vx *= 0.2;
+        dogState.vz *= 0.2;
+        startChargeAudio();
+        syncSkillChargeHud();
+        syncActionButtons();
+      }
+
+      function releaseBarkHold() {
+        if (!dogState.barkCharging) return;
+        const held = dogState.barkChargeTime;
+        stopChargeAudio();
+        dogState.barkCharging = false;
+        dogState.barkChargeTime = 0;
+        dogState.barkChargeReadyNotified = false;
+
+        if (held >= CHARGE_THRESHOLD && dogState.stunTimer <= 0) {
+          fireBarkBeam();
+        } else {
+          chargeAuraGroup.visible = false;
+          skillPointLight.intensity = 0;
+          syncSkillChargeHud();
+          syncActionButtons();
+          if (held < 0.42) {
+            triggerBark();
+          } else {
+            showBubble('蓄氣不足（需按住 3.5 秒）', 1.2);
+          }
+        }
+      }
+
+      function fireBarkBeam() {
+        dogState.beamTimer = BEAM_DURATION;
+        dogState.beamElapsed = 0;
+        dogState.beamYaw = dogState.yaw;
+        dogState.beamLength = 2.5;
+        dogState.beamRecoilVel = 6.2; // Noticeable backward recoil jolt!
+        dogState.camShake = 0.44;
+        dogState.beamVfxAccum = 0;
+        dogState.beamShockAccum = 0;
+        dogState.lightShowBoost = 2.2;
+        dogState.vx = 0;
+        dogState.vz = 0;
+
+        for (let i = 0; i < npcs.length; i++) {
+          npcs[i].beamHitTick = 0;
+          npcs[i].beamEverHit = false;
+        }
+
+        startBeamAudio();
+        playBarkSound(false);
+        spawnBodyShockwave(1.35);
+        setTimeout(() => {
+          if (dogState.beamTimer > 0) spawnBodyShockwave(1.05);
+        }, 140);
+
+        for (let k = 0; k < 10; k++) {
+          spawnDust(dog.root.position, k % 2 === 0 ? 0xfdba74 : 0xf97316);
+        }
+
+        beamFlashEl.classList.add('burst');
+        setTimeout(() => {
+          beamFlashEl.classList.remove('burst');
+          if (dogState.beamTimer > 0) beamFlashEl.classList.add('sustain');
+        }, 180);
+
+        showBubble('🔥 汪汪橘焰衝擊波！！', 2.2);
+        syncSkillChargeHud();
+        syncActionButtons();
+      }
+
+      const beamOriginTmp = new THREE.Vector3();
+      const beamFwdTmp = new THREE.Vector3();
+
+      function updateBarkBeamSkill(dt, elapsed) {
+        // 1) Charging phase (holding Bark)
+        if (dogState.barkCharging) {
+          dogState.barkChargeTime += dt;
+          const progress = Math.min(1, dogState.barkChargeTime / CHARGE_THRESHOLD);
+          const ready = dogState.barkChargeTime >= CHARGE_THRESHOLD;
+
+          if (ready && !dogState.barkChargeReadyNotified) {
+            dogState.barkChargeReadyNotified = true;
+            playChargeReadySound();
+            spawnBodyShockwave(0.72);
+            showBubble('⚡ 蓄氣完成！放開施放！', 1.6);
+            syncActionButtons();
+          }
+
+          // Rising transparent orange ki aura around dog
+          chargeAuraGroup.visible = true;
+          chargeAuraGroup.position.set(dogState.x, dogState.y, dogState.z);
+          const readyPulse = ready ? (1.0 + Math.sin(elapsed * 20) * 0.12) : 1.0;
+          const auraScale = (0.72 + progress * 0.45) * readyPulse;
+          chargeAuraGroup.scale.set(auraScale, 0.78 + progress * 0.48, auraScale);
+
+          kiAuraTex1.offset.y -= dt * (1.6 + progress * 2.8);
+          kiAuraTex2.offset.y -= dt * (2.3 + progress * 3.5);
+          auraInnerMesh.rotation.y += dt * (1.6 + progress * 2.2);
+          auraOuterMesh.rotation.y -= dt * (1.1 + progress * 1.8);
+          auraGroundRing.rotation.z += dt * (2.0 + progress * 3.2);
+
+          auraInnerMat.opacity = 0.24 + progress * 0.44 + (ready ? 0.10 : 0);
+          auraOuterMat.opacity = 0.15 + progress * 0.28 + (ready ? 0.08 : 0);
+          auraGroundMat.opacity = 0.20 + progress * 0.48;
+          skillPointLight.intensity = 0.7 + progress * 2.4 + (ready ? Math.sin(elapsed * 24) * 0.55 : 0);
+
+          // Spawn rising & converging orange ki particles
+          dogState.chargeParticleAccum += dt * (11 + progress * 24);
+          while (dogState.chargeParticleAccum >= 1) {
+            dogState.chargeParticleAccum -= 1;
+            spawnChargeKiParticle(progress);
+          }
+
+          dogState.camShake = Math.max(dogState.camShake, 0.012 + progress * 0.036 + (ready ? 0.015 : 0));
+          updateChargeAudio(progress, ready);
+          syncSkillChargeHud();
+          return;
+        }
+
+        // 2) Active Beam Firing Phase (5.0 seconds)
+        if (dogState.beamTimer > 0) {
+          dogState.beamTimer = Math.max(0, dogState.beamTimer - dt);
+          dogState.beamElapsed += dt;
+          dogState.yaw = dogState.beamYaw;
+
+          const dirX = Math.sin(dogState.beamYaw);
+          const dirZ = Math.cos(dogState.beamYaw);
+
+          // Backward recoil pushback (respecting colliders)
+          const recoilSpd = dogState.beamRecoilVel + (dogState.beamElapsed < 1.2 ? 0.14 : 0);
+          if (recoilSpd > 0.02) {
+            const rx = dogState.x - dirX * recoilSpd * dt;
+            const rz = dogState.z - dirZ * recoilSpd * dt;
+            if (!isBlocked(rx, dogState.z, dogState.y)) dogState.x = rx;
+            if (!isBlocked(dogState.x, rz, dogState.y)) dogState.z = rz;
+            if (dogState.beamRecoilVel > 0.75 && Math.random() < 0.55) {
+              spawnDust(dog.root.position, 0xfdba74);
+            }
+          }
+          dogState.beamRecoilVel *= Math.exp(-7.2 * dt);
+
+          // Ultra-fast forward beam extension (~0.24s to reach full 65m ≈ 50 dog lengths)
+          const extendT = Math.min(1, dogState.beamElapsed / 0.24);
+          const easeExtend = 1 - Math.pow(1 - extendT, 3);
+          dogState.beamLength = BEAM_MAX_LENGTH * (0.04 + 0.96 * easeExtend);
+
+          const fadeOut = dogState.beamTimer < 0.38 ? (dogState.beamTimer / 0.38) : 1.0;
+
+          // Position beam at dog's mouth
+          const mouthX = dogState.x + dirX * 0.72;
+          const mouthY = dogState.y + 0.80;
+          const mouthZ = dogState.z + dirZ * 0.72;
+          beamOriginTmp.set(mouthX, mouthY, mouthZ);
+          beamFwdTmp.set(dirX, 0, dirZ);
+
+          beamGroup.visible = true;
+          beamGroup.position.copy(beamOriginTmp);
+          beamGroup.rotation.y = dogState.beamYaw;
+
+          const radialPulse = (1.0 + Math.sin(elapsed * 42) * 0.065 + Math.cos(elapsed * 68) * 0.035) * fadeOut;
+          beamScalePivot.scale.set(radialPulse, radialPulse, dogState.beamLength / BEAM_MAX_LENGTH);
+
+          // High-speed energy flow along beam
+          beamFlowTexMid.offset.y -= dt * 15.5;
+          beamFlowTexOuter.offset.y -= dt * 20.0;
+          muzzleFlowTex.offset.y -= dt * 13.0;
+          beamMidMesh.rotation.z += dt * 4.6;
+          beamOuterMesh.rotation.z -= dt * 3.4;
+
+          beamCoreMat.opacity = 0.94 * fadeOut;
+          beamMidMat.opacity = 0.52 * fadeOut;
+          beamOuterMat.opacity = 0.32 * fadeOut;
+
+          // Muzzle-blast explosion flare at the mouth
+          const muzzlePulse = (0.94 + Math.sin(elapsed * 56) * 0.18) * fadeOut;
+          muzzleGroup.scale.setScalar(muzzlePulse);
+          muzzleCone1.rotation.z += dt * 9.5;
+          muzzleCone2.rotation.z -= dt * 12.0;
+          muzzleConeMat1.opacity = 0.65 * fadeOut;
+          muzzleConeMat2.opacity = 0.45 * fadeOut;
+          muzzleFlashLight.intensity = 4.4 * fadeOut;
+
+          // Enlarged blazing orange aura around the dog's body
+          chargeAuraGroup.visible = true;
+          chargeAuraGroup.position.set(dogState.x, dogState.y, dogState.z);
+          const auraFlare = (1.68 + Math.sin(elapsed * 28) * 0.14) * fadeOut;
+          chargeAuraGroup.scale.set(auraFlare, 1.38 * fadeOut, auraFlare);
+          kiAuraTex1.offset.y -= dt * 5.2;
+          kiAuraTex2.offset.y -= dt * 6.8;
+          auraInnerMesh.rotation.y += dt * 4.2;
+          auraOuterMesh.rotation.y -= dt * 3.1;
+          auraGroundRing.rotation.z += dt * 6.5;
+          auraInnerMat.opacity = 0.72 * fadeOut;
+          auraOuterMat.opacity = 0.48 * fadeOut;
+          auraGroundMat.opacity = 0.74 * fadeOut;
+          skillPointLight.intensity = 3.8 * fadeOut;
+
+          // Spawn muzzle blast rings, bursting sparks & periodic body shockwaves
+          if (fadeOut > 0.35) {
+            dogState.beamVfxAccum += dt;
+            if (dogState.beamVfxAccum >= 0.048) {
+              dogState.beamVfxAccum = 0;
+              spawnBeamMuzzleRing(beamOriginTmp, dogState.beamYaw, beamFwdTmp);
+              spawnMuzzleBurstSpark(beamOriginTmp, beamFwdTmp);
+              spawnMuzzleBurstSpark(beamOriginTmp, beamFwdTmp);
+            }
+            dogState.beamShockAccum += dt;
+            if (dogState.beamShockAccum >= 0.68) {
+              dogState.beamShockAccum = 0;
+              spawnBodyShockwave(0.95);
+            }
+          }
+
+          // Continuous screen shake while beam is active
+          dogState.camShake = Math.max(dogState.camShake * Math.exp(-5.0 * dt), 0.19 * fadeOut);
+          updateBeamAudio(dogState.beamTimer / BEAM_DURATION);
+          syncSkillChargeHud();
+
+          // Beam Hit Detection & 0.2s Continuous Damage
+          if (dogState.beamTimer > 0.12) {
+            for (let i = 0; i < npcs.length; i++) {
+              const npc = npcs[i];
+              if (npc.beamHitTick > 0) npc.beamHitTick = Math.max(0, npc.beamHitTick - dt);
+
+              const dx = npc.x - mouthX;
+              const dz = npc.z - mouthZ;
+              const along = dx * dirX + dz * dirZ;
+              if (along < -0.25 || along > dogState.beamLength + 0.6) continue;
+              if (Math.abs(npc.y - dogState.y) > 2.4) continue;
+
+              const signedPerp = dx * (-dirZ) + dz * dirX;
+              const perp = Math.abs(signedPerp);
+
+              // Compute beam visual radius at this distance (tapered near mouth -> full 0.37m)
+              const tTaper = Math.min(1, Math.max(0, along / BEAM_TAPER_LENGTH));
+              const smoothT = tTaper * tTaper * (3 - 2 * tTaper);
+              const visualR = BEAM_MOUTH_RADIUS + (BEAM_FULL_RADIUS - BEAM_MOUTH_RADIUS) * smoothT;
+              const npcBodyR = npc.kind === 'human' ? 0.58 : 0.50;
+              const hitR = visualR + npcBodyR + 0.22;
+
+              if (perp <= hitR) {
+                const centerCloseness = 1.0 - Math.min(1.0, perp / hitR);
+                const sideSign = signedPerp >= 0 ? 1 : -1;
+                const sideX = -dirZ * sideSign;
+                const sideZ = dirX * sideSign;
+
+                if (npc.beamHitTick <= 0) {
+                  npc.beamHitTick = BEAM_DAMAGE_TICK; // 0.2s tick inside the beam
+                  // Closer to centerline => 100% guaranteed continuous damage & carried down the beam.
+                  // Farther from centerline => lower continuous-hit chance & deflected outward.
+                  const hitProb = (!npc.beamEverHit || centerCloseness >= 0.45)
+                    ? 1.0
+                    : (0.28 + (centerCloseness / 0.45) * 0.72);
+                  npc.beamEverHit = true;
+                  if (Math.random() <= hitProb) {
+                    hitNpcByBeam(npc, centerCloseness, dirX, dirZ, sideX, sideZ);
+                  } else {
+                    // Grazing deflection push outward
+                    npc.vx = dirX * 6.5 + sideX * 7.5;
+                    npc.vz = dirZ * 6.5 + sideZ * 7.5;
+                    npc.vy = Math.max(npc.vy, 3.2);
+                    npc.beamKnockTimer = 0.30;
+                  }
+                }
+              }
+            }
+          }
+
+          if (dogState.beamTimer === 0) {
+            stopBeamAudio();
+            beamGroup.visible = false;
+            chargeAuraGroup.visible = false;
+            skillPointLight.intensity = 0;
+            muzzleFlashLight.intensity = 0;
+            beamFlashEl.classList.remove('burst', 'sustain');
+            syncSkillChargeHud();
+            syncActionButtons();
+          }
+        } else if (dogState.camShake > 0) {
+          dogState.camShake = Math.max(0, dogState.camShake - dt * 1.4);
+        }
+      }
+
       // Action triggers
       function triggerSit() {
         ensureAudio();
-        if (dogState.stunTimer > 0 || !dogState.grounded) return;
+        if (isSkillMovementLocked() || !dogState.grounded) return;
         dogState.spinTimer = 0;
         dogState.action = (dogState.action === 'sit') ? 'idle' : 'sit';
         dogState.actionTimer = 0;
@@ -2186,7 +3183,7 @@
 
       function triggerShake() {
         ensureAudio();
-        if (dogState.stunTimer > 0 || !dogState.grounded) return;
+        if (isSkillMovementLocked() || !dogState.grounded) return;
         dogState.spinTimer = 0;
         dogState.vx = 0; dogState.vz = 0; dogState.speed = 0;
         dogState.action = 'shake';
@@ -2199,7 +3196,7 @@
 
       function triggerJump() {
         ensureAudio();
-        if (dogState.stunTimer > 0) return;
+        if (isSkillMovementLocked()) return;
         dogState.jumpBufferTimer = 0.14;
       }
 
@@ -2248,7 +3245,7 @@
       // Bark scares nearby pedestrians & dogs!
       function triggerBark() {
         ensureAudio();
-        if (dogState.stunTimer > 0) return;
+        if (isSkillMovementLocked()) return;
         dogState.barkTimer = 0.72;
         playBarkSound(true);
         spawnBarkRing();
@@ -2289,7 +3286,7 @@
       // Bite Attack: forward lunge + chomp VFX + deals 1 hit to nearby humans/dogs!
       function triggerBite() {
         ensureAudio();
-        if (dogState.stunTimer > 0 || dogState.biteCooldown > 0) return;
+        if (isSkillMovementLocked() || dogState.biteCooldown > 0) return;
         if (dogState.action === 'sit' || dogState.action === 'shake') {
           dogState.action = 'idle';
         }
@@ -2352,7 +3349,7 @@
 
       function triggerSpin() {
         ensureAudio();
-        if (dogState.stunTimer > 0) return;
+        if (isSkillMovementLocked()) return;
         if (dogState.action === 'sit' || dogState.action === 'shake') {
           dogState.action = 'idle';
         }
@@ -2365,7 +3362,7 @@
 
       function toggleRunMode() {
         ensureAudio();
-        if (dogState.stunTimer > 0) return;
+        if (isSkillMovementLocked()) return;
         dogState.runToggle = !dogState.runToggle;
         updateRunState();
         syncActionButtons();
@@ -2376,7 +3373,12 @@
         document.getElementById('act-sit').classList.toggle('active', dogState.action === 'sit');
         document.getElementById('act-shake').classList.toggle('active', dogState.action === 'shake');
         document.getElementById('act-jump').classList.toggle('active', !dogState.grounded);
-        document.getElementById('act-bark').classList.toggle('active', dogState.barkTimer > 0);
+        const barkBtn = document.getElementById('act-bark');
+        const isReady = dogState.barkCharging && dogState.barkChargeTime >= CHARGE_THRESHOLD;
+        barkBtn.classList.toggle('active', dogState.barkTimer > 0 && !dogState.barkCharging && dogState.beamTimer <= 0);
+        barkBtn.classList.toggle('charging', dogState.barkCharging && !isReady);
+        barkBtn.classList.toggle('charge-ready', isReady);
+        barkBtn.classList.toggle('firing', dogState.beamTimer > 0);
         document.getElementById('act-bite').classList.toggle('active', dogState.biteTimer > 0);
         document.getElementById('act-spin').classList.toggle('active', dogState.spinTimer > 0);
       }
@@ -2488,7 +3490,7 @@
         else if (k === 'Digit1') triggerSit();
         else if (k === 'Digit2') triggerShake();
         else if (k === 'Digit3') triggerSpin();
-        else if (k === 'KeyF') triggerBark();
+        else if (k === 'KeyF') startBarkHold();
         else if (k === 'KeyE' || k === 'KeyJ') triggerBite();
         else if (k === 'KeyR') toggleRunMode();
       });
@@ -2499,12 +3501,14 @@
         keys[k] = false;
         shiftHeld = Boolean(e.shiftKey || keys['ShiftLeft'] || keys['ShiftRight']);
         updateRunState();
+        if (k === 'KeyF') releaseBarkHold();
       });
 
       function resetAllInputs() {
         for (const k in keys) keys[k] = false;
         shiftHeld = false;
         runBtnHeld = false;
+        if (dogState.barkCharging) cancelBarkSkill();
         updateRunState();
       }
       window.addEventListener('blur', resetAllInputs);
@@ -2685,10 +3689,40 @@
         });
       })();
 
+      // Bark button supports BOTH tap (normal bark) AND press-and-hold (>= 3.5s -> Orange Beam Cannon!)
+      (function setupBarkButton() {
+        const barkBtn = document.getElementById('act-bark');
+        let activePid = null;
+        let handledByPointer = false;
+
+        barkBtn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          barkBtn.blur();
+          handledByPointer = true;
+          activePid = e.pointerId;
+          try { barkBtn.setPointerCapture(e.pointerId); } catch (_) {}
+          startBarkHold();
+        });
+
+        function finishBarkPress(e) {
+          if (activePid !== null && e && e.pointerId !== activePid) return;
+          activePid = null;
+          releaseBarkHold();
+        }
+
+        barkBtn.addEventListener('pointerup', finishBarkPress);
+        barkBtn.addEventListener('pointercancel', finishBarkPress);
+        barkBtn.addEventListener('click', () => {
+          barkBtn.blur();
+          if (handledByPointer) { handledByPointer = false; return; }
+          triggerBark();
+        });
+      })();
+
       bindInstantAction('act-sit', triggerSit);
       bindInstantAction('act-shake', triggerShake);
       bindInstantAction('act-jump', triggerJump);
-      bindInstantAction('act-bark', triggerBark);
       bindInstantAction('act-bite', triggerBite);
       bindInstantAction('act-spin', triggerSpin);
 
@@ -2726,11 +3760,19 @@
         const b = dog.bones;
         const s = 13 * dt;
 
-        // Hurt tint feedback
+        // Hurt / Charge / Beam emissive tint feedback
         if (dogState.hurtFlashTimer > 0) {
           dogState.hurtFlashTimer = Math.max(0, dogState.hurtFlashTimer - dt);
           dog.mat.emissive.setHex(0xf43f5e);
           dog.mat.emissiveIntensity = 0.45;
+        } else if (dogState.beamTimer > 0) {
+          const fade = dogState.beamTimer < 0.38 ? (dogState.beamTimer / 0.38) : 1.0;
+          dog.mat.emissive.setHex(0xf97316);
+          dog.mat.emissiveIntensity = (0.42 + Math.sin(elapsed * 42) * 0.14) * fade;
+        } else if (dogState.barkCharging) {
+          const p = Math.min(1, dogState.barkChargeTime / CHARGE_THRESHOLD);
+          dog.mat.emissive.setHex(0xfb923c);
+          dog.mat.emissiveIntensity = 0.08 + p * 0.32 + Math.sin(elapsed * 24) * 0.06 * p;
         } else {
           dog.mat.emissive.setHex(0x000000);
           dog.mat.emissiveIntensity = 0;
@@ -2738,6 +3780,8 @@
 
         // Knocked out / Stunned Pose (lies on side with orbiting dizzy stars!)
         if (dogState.stunTimer > 0) {
+          dog.bodyPivot.position.x = lerp(dog.bodyPivot.position.x, 0, 14 * dt);
+          dog.bodyPivot.position.z = lerp(dog.bodyPivot.position.z, 0, 14 * dt);
           dog.bodyPivot.rotation.z = lerp(dog.bodyPivot.rotation.z, Math.PI * 0.46, 10 * dt);
           dog.bodyPivot.position.y = lerp(dog.bodyPivot.position.y, 0.22, 10 * dt);
           dog.dizzyStars.visible = true;
@@ -2751,7 +3795,25 @@
           return;
         } else {
           dog.bodyPivot.rotation.z = lerp(dog.bodyPivot.rotation.z, 0, 14 * dt);
-          dog.bodyPivot.position.y = lerp(dog.bodyPivot.position.y, 0, 14 * dt);
+          if (dogState.barkCharging) {
+            // Continuous body vibration while gathering orange ki!
+            const p = Math.min(1, dogState.barkChargeTime / CHARGE_THRESHOLD);
+            const vibAmp = 0.016 + p * 0.042 + (dogState.barkChargeTime >= CHARGE_THRESHOLD ? 0.014 : 0);
+            dog.bodyPivot.position.x = (Math.random() - 0.5) * 2 * vibAmp;
+            dog.bodyPivot.position.z = (Math.random() - 0.5) * 2 * vibAmp;
+            dog.bodyPivot.position.y = (Math.random() - 0.5) * vibAmp * 0.7;
+          } else if (dogState.beamTimer > 0) {
+            // Heavy recoil vibration while blasting the beam!
+            const fade = dogState.beamTimer < 0.38 ? (dogState.beamTimer / 0.38) : 1.0;
+            const vibAmp = 0.048 * fade;
+            dog.bodyPivot.position.x = (Math.random() - 0.5) * 2 * vibAmp;
+            dog.bodyPivot.position.z = -0.05 * fade + (Math.random() - 0.5) * 2 * vibAmp;
+            dog.bodyPivot.position.y = (Math.random() - 0.5) * vibAmp * 0.8;
+          } else {
+            dog.bodyPivot.position.x = lerp(dog.bodyPivot.position.x, 0, 16 * dt);
+            dog.bodyPivot.position.y = lerp(dog.bodyPivot.position.y, 0, 14 * dt);
+            dog.bodyPivot.position.z = lerp(dog.bodyPivot.position.z, 0, 16 * dt);
+          }
           dog.dizzyStars.visible = false;
         }
 
@@ -2761,7 +3823,32 @@
         let tailRy = Math.sin(elapsed * 4.5) * 0.20, tailRx = 0;
         let frRx = 0, frRz = 0, flRx = 0, brRx = 0, blRx = 0;
 
-        if (!dogState.grounded) {
+        if (dogState.beamTimer > 0) {
+          // Braced recoil firing pose
+          const pulse = Math.sin(elapsed * 44) * 0.04;
+          torsoY = 0.345 + pulse * 0.25;
+          torsoRx = -0.18 + pulse;
+          pelvisRx = -0.14;
+          headRx = -0.10 + pulse * 0.6;
+          frRx = -0.34;
+          flRx = -0.34;
+          brRx = 0.28;
+          blRx = 0.28;
+          tailRy = Math.sin(elapsed * 26) * 0.14;
+          tailRx = -0.25;
+        } else if (dogState.barkCharging) {
+          // Tense crouched ki-gathering pose
+          const p = Math.min(1, dogState.barkChargeTime / CHARGE_THRESHOLD);
+          torsoY = 0.35 - p * 0.032;
+          torsoRx = -0.08 - p * 0.12;
+          pelvisRx = -0.10 - p * 0.08;
+          headRx = -0.14 - p * 0.22;
+          frRx = -0.16 - p * 0.16;
+          flRx = -0.16 - p * 0.16;
+          brRx = 0.14 + p * 0.14;
+          blRx = 0.14 + p * 0.14;
+          tailRy = Math.sin(elapsed * (14 + p * 18)) * 0.16;
+        } else if (!dogState.grounded) {
           const upFactor = Math.max(-1, Math.min(1, dogState.vy / 7.0));
           const sprintStretch = (dogState.jumpWasRunning || dogState.speed > 6.2) ? 1.22 : 1.0;
           torsoRx = -upFactor * 0.24 * sprintStretch;
@@ -2937,10 +4024,13 @@
           let moveSpeed = 0;
 
           // 1) Stunned / Knocked Out for 10.0 seconds!
+          if (n.beamKnockTimer > 0) n.beamKnockTimer = Math.max(0, n.beamKnockTimer - dt);
+
           if (n.stunTimer > 0) {
             n.stunTimer = Math.max(0, n.stunTimer - dt);
-            n.vx = lerp(n.vx, 0, dt * 8);
-            n.vz = lerp(n.vz, 0, dt * 8);
+            const drag = n.beamKnockTimer > 0 ? 1.4 : 8.0;
+            n.vx = lerp(n.vx, 0, dt * drag);
+            n.vz = lerp(n.vz, 0, dt * drag);
             n.model.dizzyStars.visible = true;
             n.model.dizzyStars.rotation.y = elapsed * 5.0 + i;
             n.model.bodyPivot.rotation.z = lerp(n.model.bodyPivot.rotation.z, Math.PI * 0.47, dt * 10);
@@ -2953,6 +4043,13 @@
               n.vy = 2.8;
               sayNpc(n, n.kind === 'human' ? '頭好暈…恢復了！😵' : '抖抖毛復活汪！🐾', 1.8);
             }
+          } else if (n.beamKnockTimer > 0) {
+            // Blasted flying/knocked back by the Orange Beam!
+            n.model.dizzyStars.visible = false;
+            n.vx = lerp(n.vx, 0, dt * 1.45);
+            n.vz = lerp(n.vz, 0, dt * 1.45);
+            n.model.bodyPivot.rotation.z = lerp(n.model.bodyPivot.rotation.z, Math.sin(elapsed * 22 + i) * 0.48, dt * 16);
+            n.model.bodyPivot.position.y = lerp(n.model.bodyPivot.position.y, 0.12, dt * 12);
           } else {
             n.model.dizzyStars.visible = false;
             n.model.bodyPivot.rotation.z = lerp(n.model.bodyPivot.rotation.z, 0, dt * 12);
@@ -3232,7 +4329,7 @@
         if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
         if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
 
-        const mag = dogState.stunTimer > 0 ? 0 : Math.hypot(ix, iy);
+        const mag = isSkillMovementLocked() ? 0 : Math.hypot(ix, iy);
         let hasMoveInput = false;
         moveDir.set(0, 0, 0);
 
@@ -3260,7 +4357,7 @@
         }
         if (dogState.jumpBufferTimer > 0) {
           dogState.jumpBufferTimer = Math.max(0, dogState.jumpBufferTimer - dt);
-          if (dogState.stunTimer <= 0 && (dogState.grounded || dogState.coyoteTimer <= 0.09)) {
+          if (!isSkillMovementLocked() && (dogState.grounded || dogState.coyoteTimer <= 0.09)) {
             executeJump(moveDir, hasMoveInput);
           }
         }
@@ -3331,6 +4428,9 @@
           dogState.y = lerp(dogState.y, groundY, dt * 16);
         }
 
+        // 2B) Charged Bark Beam Skill Update (Rising Ki Aura, Shockwaves, Recoil & Beam Combat)
+        updateBarkBeamSkill(dt, elapsed);
+
         dog.root.position.set(dogState.x, dogState.y, dogState.z);
         dog.root.rotation.y = dogState.yaw;
         const airH = Math.max(0, dogState.y - groundY);
@@ -3389,7 +4489,7 @@
         }
         hexLedInst.instanceColor.needsUpdate = true;
 
-        // 6) Update VFX (Bark rings, bite slashes, dust)
+        // 6) Update VFX (Bark rings, bite slashes, dust, charge ki, shockwaves & beam rings)
         for (let i = vfxList.length - 1; i >= 0; i--) {
           const v = vfxList[i];
           v.age += dt;
@@ -3408,19 +4508,49 @@
           } else if (v.type === 'slash') {
             v.mesh.scale.setScalar(1 + t * 1.65);
             v.mesh.material.opacity = 1 - t;
+          } else if (v.type === 'ki_rise') {
+            v.mesh.scale.y *= (1 + dt * 1.1);
+            v.mesh.material.opacity = 0.52 * (1 - t);
+          } else if (v.type === 'shock_ring') {
+            const easeOut = 1 - Math.pow(1 - t, 3);
+            v.mesh.scale.setScalar(1 + easeOut * (v.growTo || 9.0));
+            v.mesh.material.opacity = 0.85 * (1 - t);
+          } else if (v.type === 'shock_sphere') {
+            const easeOut = 1 - Math.pow(1 - t, 2.5);
+            v.mesh.scale.setScalar(0.8 + easeOut * (v.growTo || 5.0));
+            v.mesh.material.opacity = 0.42 * (1 - t);
+          } else if (v.type === 'beam_ring') {
+            const grow = 1.0 + Math.min(1, t * 4.5) * 1.35;
+            v.mesh.scale.setScalar(grow);
+            v.mesh.material.opacity = 0.72 * (1 - t);
+          } else if (v.type === 'beam_spark') {
+            v.mesh.scale.setScalar(Math.max(0.1, 1 - t * 0.75));
+            v.mesh.material.opacity = 0.9 * (1 - t);
           } else {
             v.mesh.scale.setScalar(1 + t * 1.4);
             v.mesh.material.opacity = 0.65 * (1 - t);
           }
         }
 
-        // 7) Smooth Third-Person Orbit Camera
+        // 7) Smooth Third-Person Orbit Camera + Impact Screen Shake
         const targetPos = new THREE.Vector3(dogState.x, dogState.y + 1.05, dogState.z);
         const camX = targetPos.x + Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.dist;
         const camY = Math.max(0.7, targetPos.y + Math.sin(camState.pitch) * camState.dist);
         const camZ = targetPos.z + Math.cos(camState.yaw) * Math.cos(camState.pitch) * camState.dist;
         camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 8.5));
-        camera.lookAt(targetPos.x, targetPos.y + 0.25, targetPos.z);
+
+        if (dogState.camShake > 0.002) {
+          const sh = dogState.camShake;
+          const sx = (Math.random() - 0.5) * 2 * sh;
+          const sy = (Math.random() - 0.5) * 2 * sh;
+          const sz = (Math.random() - 0.5) * 2 * sh;
+          camera.position.x += sx;
+          camera.position.y = Math.max(0.55, camera.position.y + sy);
+          camera.position.z += sz;
+          camera.lookAt(targetPos.x + sx * 0.45, targetPos.y + 0.25 + sy * 0.45, targetPos.z + sz * 0.45);
+        } else {
+          camera.lookAt(targetPos.x, targetPos.y + 0.25, targetPos.z);
+        }
 
         // 8) Project Speech Bubble above dog's head
         if (bubbleTimer > 0) {
