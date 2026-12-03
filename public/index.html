@@ -2154,6 +2154,7 @@
       // ============================================================
       // 5B. Charged Bark Beam Skill VFX (Rising Orange Ki Aura, Shockwaves & Tapered Beam)
       // ============================================================
+      const CHARGE_HOLD_DELAY = 0.25;   // Tap < 0.25s = normal bark (no aura flash); hold >= 0.25s = begin charging
       const CHARGE_THRESHOLD = 3.5;     // Hold >= 3.5s to fire
       const BEAM_DURATION = 5.0;        // Beam lasts 5.0s
       const BEAM_MAX_LENGTH = 65.0;     // ~50 dog body lengths (~1.31m * 50)
@@ -2233,6 +2234,20 @@
       const skillPointLight = new THREE.PointLight(0xff7b1c, 0, 14);
       skillPointLight.position.set(0, 1.0, 0.5);
       chargeAuraGroup.add(skillPointLight);
+
+      // Subtle translucent aim-direction guide along ground while charging
+      const chargeAimGroup = new THREE.Group();
+      chargeAimGroup.visible = false;
+      scene.add(chargeAimGroup);
+      const chargeAimMat = new THREE.MeshBasicMaterial({
+        color: 0xfb923c, transparent: true, opacity: 0.22,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const chargeAimPlane = new THREE.PlaneGeometry(0.46, 18.0);
+      chargeAimPlane.rotateX(-Math.PI / 2);
+      chargeAimPlane.translate(0, 0.07, 9.9);
+      const chargeAimMesh = new THREE.Mesh(chargeAimPlane, chargeAimMat);
+      chargeAimGroup.add(chargeAimMesh);
 
       // Tapered 3-layer Orange Beam Cannon (deeper orange core + bright mid + transparent outer sheath)
       const beamGroup = new THREE.Group();
@@ -2436,6 +2451,8 @@
         stepAccum: 0,
         lightShowBoost: 0,
         // Charged Bark Beam skill state
+        barkHoldPending: false,
+        barkHoldElapsed: 0,
         barkCharging: false,
         barkChargeTime: 0,
         barkChargeReadyNotified: false,
@@ -2856,6 +2873,8 @@
       function cancelBarkSkill() {
         stopChargeAudio();
         stopBeamAudio();
+        dogState.barkHoldPending = false;
+        dogState.barkHoldElapsed = 0;
         dogState.barkCharging = false;
         dogState.barkChargeTime = 0;
         dogState.barkChargeReadyNotified = false;
@@ -2864,6 +2883,7 @@
         dogState.beamLength = 0;
         dogState.beamRecoilVel = 0;
         chargeAuraGroup.visible = false;
+        chargeAimGroup.visible = false;
         beamGroup.visible = false;
         skillPointLight.intensity = 0;
         muzzleFlashLight.intensity = 0;
@@ -2872,13 +2892,14 @@
         syncActionButtons();
       }
 
-      function startBarkHold() {
-        ensureAudio();
+      function beginBarkCharge() {
         if (dogState.stunTimer > 0 || dogState.beamTimer > 0 || dogState.barkCharging) return;
         if (dogState.action === 'sit' || dogState.action === 'shake') {
           dogState.action = 'idle';
         }
         dogState.spinTimer = 0;
+        dogState.barkHoldPending = false;
+        dogState.barkHoldElapsed = 0;
         dogState.barkCharging = true;
         dogState.barkChargeTime = 0;
         dogState.barkChargeReadyNotified = false;
@@ -2890,13 +2911,29 @@
         syncActionButtons();
       }
 
+      function startBarkHold() {
+        ensureAudio();
+        if (dogState.stunTimer > 0 || dogState.beamTimer > 0 || dogState.barkCharging || dogState.barkHoldPending) return;
+        // Wait CHARGE_HOLD_DELAY before showing ki aura/HUD so quick taps bark cleanly without flashing aura
+        dogState.barkHoldPending = true;
+        dogState.barkHoldElapsed = 0;
+      }
+
       function releaseBarkHold() {
+        // Quick tap released before CHARGE_HOLD_DELAY -> crisp normal bark with zero aura flash!
+        if (dogState.barkHoldPending) {
+          dogState.barkHoldPending = false;
+          dogState.barkHoldElapsed = 0;
+          triggerBark();
+          return;
+        }
         if (!dogState.barkCharging) return;
         const held = dogState.barkChargeTime;
         stopChargeAudio();
         dogState.barkCharging = false;
         dogState.barkChargeTime = 0;
         dogState.barkChargeReadyNotified = false;
+        chargeAimGroup.visible = false;
 
         if (held >= CHARGE_THRESHOLD && dogState.stunTimer <= 0) {
           fireBarkBeam();
@@ -2905,18 +2942,17 @@
           skillPointLight.intensity = 0;
           syncSkillChargeHud();
           syncActionButtons();
-          if (held < 0.42) {
-            triggerBark();
-          } else {
-            showBubble('蓄氣不足（需按住 3.5 秒）', 1.2);
-          }
+          showBubble('蓄氣不足（需按住 3.5 秒）', 1.2);
         }
       }
 
       function fireBarkBeam() {
+        // Fire strictly along current camera facing direction so player aims wherever they look!
+        const aimYaw = camState.yaw + Math.PI;
+        dogState.yaw = aimYaw;
         dogState.beamTimer = BEAM_DURATION;
         dogState.beamElapsed = 0;
-        dogState.beamYaw = dogState.yaw;
+        dogState.beamYaw = aimYaw;
         dogState.beamLength = 2.5;
         dogState.beamRecoilVel = 6.2; // Noticeable backward recoil jolt!
         dogState.camShake = 0.44;
@@ -2925,6 +2961,7 @@
         dogState.lightShowBoost = 2.2;
         dogState.vx = 0;
         dogState.vz = 0;
+        chargeAimGroup.visible = false;
 
         for (let i = 0; i < npcs.length; i++) {
           npcs[i].beamHitTick = 0;
@@ -2957,11 +2994,34 @@
       const beamFwdTmp = new THREE.Vector3();
 
       function updateBarkBeamSkill(dt, elapsed) {
+        // 0) Pending hold check (distinguishes crisp tap-bark vs hold-to-charge)
+        if (dogState.barkHoldPending) {
+          dogState.barkHoldElapsed += dt;
+          if (dogState.barkHoldElapsed >= CHARGE_HOLD_DELAY) {
+            beginBarkCharge();
+          } else {
+            return;
+          }
+        }
+
         // 1) Charging phase (holding Bark)
         if (dogState.barkCharging) {
           dogState.barkChargeTime += dt;
           const progress = Math.min(1, dogState.barkChargeTime / CHARGE_THRESHOLD);
           const ready = dogState.barkChargeTime >= CHARGE_THRESHOLD;
+
+          // Smoothly rotate dog to match camera's forward look direction ("瞄哪打哪")
+          const aimYaw = camState.yaw + Math.PI;
+          let yawDiff = aimYaw - dogState.yaw;
+          while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+          while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+          dogState.yaw += yawDiff * Math.min(1, dt * 16);
+
+          // Update subtle translucent ground aim-guide strip
+          chargeAimGroup.visible = true;
+          chargeAimGroup.position.set(dogState.x, dogState.y, dogState.z);
+          chargeAimGroup.rotation.y = dogState.yaw;
+          chargeAimMat.opacity = (0.14 + progress * 0.16) * (ready ? (1.0 + Math.sin(elapsed * 20) * 0.25) : 1.0);
 
           if (ready && !dogState.barkChargeReadyNotified) {
             dogState.barkChargeReadyNotified = true;
@@ -3508,7 +3568,7 @@
         for (const k in keys) keys[k] = false;
         shiftHeld = false;
         runBtnHeld = false;
-        if (dogState.barkCharging) cancelBarkSkill();
+        if (dogState.barkCharging || dogState.barkHoldPending) cancelBarkSkill();
         updateRunState();
       }
       window.addEventListener('blur', resetAllInputs);
